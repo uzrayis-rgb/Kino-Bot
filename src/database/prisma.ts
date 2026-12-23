@@ -50,3 +50,16 @@ export async function checkDatabaseHealth(): Promise<boolean> {
     return false;
   }
 }
+
+export async function acquirePollingLock(lockName = 'playx_kino_polling_lock'): Promise<boolean> {
+  const rows = await prisma.$queryRaw<Array<{ locked: boolean }>>`
+    SELECT pg_try_advisory_lock(hashtext(${lockName})) AS locked
+  `;
+  return Boolean(rows[0]?.locked);
+}
+
+export async function releasePollingLock(lockName = 'playx_kino_polling_lock'): Promise<void> {
+  await prisma.$queryRaw`
+    SELECT pg_advisory_unlock(hashtext(${lockName}))
+  `.catch(() => undefined);
+}

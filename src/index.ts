@@ -1,13 +1,20 @@
 import crypto from 'crypto';
-import express from 'express';
+import express, { type Request, type Response } from 'express';
 import { getConfig } from './config/env.js';
-import { checkDatabaseHealth, connectDatabase, disconnectDatabase } from './database/prisma.js';
+import {
+  acquirePollingLock,
+  checkDatabaseHealth,
+  connectDatabase,
+  disconnectDatabase,
+  releasePollingLock,
+} from './database/prisma.js';
 import { createBot } from './bot.js';
 import { broadcastService } from './services/broadcast.service.js';
 import { userService } from './services/user.service.js';
 import { logger } from './utils/logger.js';
 
 let pollingStarted = false;
+let holdsPollingLock = false;
 
 async function startServer(): Promise<void> {
   const config = getConfig();
@@ -15,7 +22,10 @@ async function startServer(): Promise<void> {
   logger.info('app.starting', {
     mode: config.botMode,
     nodeEnv: config.nodeEnv,
+    nodeVersion: process.version,
     botUsername: config.botUsername,
+    adminCount: config.adminIds.length,
+    webhookConfigured: Boolean(config.webhookUrl),
     port: config.port,
   });
 
@@ -25,7 +35,7 @@ async function startServer(): Promise<void> {
   const app = express();
   app.use(express.json({ limit: '2mb' }));
 
-  app.get('/health', async (_req, res) => {
+  app.get('/health', async (_req: Request, res: Response): Promise<void> => {
     const dbOk = await checkDatabaseHealth();
     res.status(dbOk ? 200 : 503).json({
       service: 'PLAYX KINO Bot',
@@ -36,7 +46,7 @@ async function startServer(): Promise<void> {
     });
   });
 
-  app.get('/', (_req, res) => {
+  app.get('/', (_req: Request, res: Response): void => {
     res.status(200).json({
       name: 'PLAYX KINO Telegram Bot',
       status: 'running',
@@ -58,7 +68,7 @@ async function startServer(): Promise<void> {
     const webhookPath = '/telegram/webhook';
     const expectedSecret = config.webhookSecret;
 
-    app.post(webhookPath, async (req, res) => {
+    app.post(webhookPath, async (req: Request, res: Response): Promise<void> => {
       if (expectedSecret) {
         const provided = req.header('x-telegram-bot-api-secret-token') ?? '';
         const a = Buffer.from(provided);
@@ -93,11 +103,33 @@ async function startServer(): Promise<void> {
     if (pollingStarted) {
       logger.warn('bot.polling_already_started');
     } else {
-      pollingStarted = true;
-      await bot.telegram.deleteWebhook({ drop_pending_updates: false });
-      void bot.launch({ dropPendingUpdates: true }).then(() => {
-        logger.info('bot.polling_started');
+      const lockAcquired = await acquirePollingLock().catch((err) => {
+        logger.warn('bot.polling_lock_check_failed', { error: err });
+        return true;
       });
+      if (!lockAcquired) {
+        throw new Error(
+          'Another PLAYX KINO polling instance already holds the database lock. Stop the other instance or switch BOT_MODE=webhook.'
+        );
+      }
+      holdsPollingLock = true;
+      pollingStarted = true;
+
+      await bot.telegram.deleteWebhook({ drop_pending_updates: false });
+      logger.info('bot.polling_launching');
+      void bot
+        .launch({ dropPendingUpdates: true })
+        .then(() => {
+          logger.info('bot.polling_started');
+        })
+        .catch(async (err) => {
+          logger.error('bot.polling_failed', { error: err });
+          if (holdsPollingLock) {
+            await releasePollingLock();
+          }
+          await disconnectDatabase().catch(() => undefined);
+          process.exit(1);
+        });
     }
   }
 
@@ -105,7 +137,7 @@ async function startServer(): Promise<void> {
     logger.info('http.listening', { port: config.port });
   });
 
-  const shutdown = async (signal: string) => {
+  const shutdown = async (signal: string): Promise<void> => {
     logger.info('app.shutdown', { signal });
     clearInterval(maintenanceTimer);
     broadcastService.stopScheduler();
@@ -113,6 +145,10 @@ async function startServer(): Promise<void> {
       bot.stop(signal);
     } catch {
       // Bot might not be polling
+    }
+    if (holdsPollingLock) {
+      await releasePollingLock();
+      holdsPollingLock = false;
     }
     server.close();
     await disconnectDatabase();
@@ -123,8 +159,20 @@ async function startServer(): Promise<void> {
   process.once('SIGTERM', () => void shutdown('SIGTERM'));
 }
 
+process.on('unhandledRejection', (reason) => {
+  logger.error('process.unhandled_rejection', { error: reason });
+});
+
+process.on('uncaughtException', (error) => {
+  logger.error('process.uncaught_exception', { error });
+  process.exit(1);
+});
+
 startServer().catch(async (error) => {
   logger.error('app.fatal_startup_error', { error });
+  if (holdsPollingLock) {
+    await releasePollingLock();
+  }
   await disconnectDatabase().catch(() => undefined);
   process.exit(1);
 });

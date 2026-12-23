@@ -377,9 +377,12 @@ export class MovieService {
     return rows.map((r) => r.releaseYear);
   }
 
-  async listAllMovies(page = 1, pageSize = 10, movieType?: MovieType) {
+  async listAllMovies(page = 1, pageSize = 10, movieType?: MovieType, onlyActive = false) {
     const skip = (Math.max(1, page) - 1) * pageSize;
-    const where: Prisma.MovieWhereInput = movieType ? { movieType } : {};
+    const where: Prisma.MovieWhereInput = {
+      ...(movieType ? { movieType } : {}),
+      ...(onlyActive ? { isActive: true } : {}),
+    };
     const [items, total] = await Promise.all([
       this.db.movie.findMany({
         where,

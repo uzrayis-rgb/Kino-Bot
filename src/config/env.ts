@@ -18,13 +18,18 @@ const parseAdminIds = (raw: string): bigint[] => {
 };
 
 const envSchema = z.object({
-  BOT_TOKEN: z.string().min(10, 'BOT_TOKEN is required'),
+  BOT_TOKEN: z
+    .string()
+    .trim()
+    .regex(/^\d+:[A-Za-z0-9_-]{16,}$/, 'BOT_TOKEN must match Telegram BotFather format (<id>:<token>)'),
   BOT_USERNAME: z
     .string()
+    .trim()
     .min(3, 'BOT_USERNAME is required')
     .transform((v) => v.replace(/^@/, '')),
   DATABASE_URL: z
     .string()
+    .trim()
     .min(1, 'DATABASE_URL is required')
     .refine(
       (v) => v.startsWith('postgres://') || v.startsWith('postgresql://'),
@@ -67,8 +72,13 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): AppConfig {
   const data = parsed.data;
   const adminIds = parseAdminIds(data.ADMIN_IDS);
 
-  if (data.BOT_MODE === 'webhook' && !data.WEBHOOK_URL) {
-    throw new Error('WEBHOOK_URL is required when BOT_MODE=webhook');
+  if (data.BOT_MODE === 'webhook') {
+    if (!data.WEBHOOK_URL) {
+      throw new Error('WEBHOOK_URL is required when BOT_MODE=webhook');
+    }
+    if (data.NODE_ENV === 'production' && !data.WEBHOOK_URL.startsWith('https://')) {
+      throw new Error('WEBHOOK_URL must use https:// in production');
+    }
   }
 
   return {

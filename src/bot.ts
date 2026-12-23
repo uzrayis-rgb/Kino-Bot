@@ -13,6 +13,7 @@ import {
   registerMovieHandlers,
   sendMovieByCode,
   sendMovieCard,
+  setMovieHandlerBotUsername,
 } from './handlers/movies.js';
 import { registerSubscriptionHandlers } from './handlers/subscription.js';
 import { handleAdminWizardInput, registerAdminHandlers } from './handlers/admin.js';
@@ -20,6 +21,7 @@ import { adminSessions, userSearchSessions } from './handlers/user.js';
 
 export function createBot(config: AppConfig): Telegraf<BotContext> {
   const bot = new Telegraf<BotContext>(config.botToken);
+  setMovieHandlerBotUsername(config.botUsername);
 
   bot.catch(createErrorHandler());
   bot.use(languageMiddleware);

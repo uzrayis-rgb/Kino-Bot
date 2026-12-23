@@ -16,6 +16,7 @@ export type UserSearchSession = {
 // Lightweight in-memory wizard/input state keyed by Telegram user ID
 export const adminSessions = new Map<string, AdminWizardSession>();
 export const userSearchSessions = new Map<string, UserSearchSession>();
+export const lastSearchQueries = new Map<string, string>();
 
 export async function safeEditOrReply(
   ctx: BotContext,

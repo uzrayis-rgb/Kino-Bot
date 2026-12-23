@@ -14,7 +14,14 @@ import {
 } from '../keyboards/user.keyboard.js';
 import { escapeHtml, formatDuration } from '../utils/validators.js';
 import { ensureSubscribed } from './subscription.js';
-import { backHomeKeyboard, safeEditOrReply, userSearchSessions } from './user.js';
+import { backHomeKeyboard, lastSearchQueries, safeEditOrReply, userSearchSessions } from './user.js';
+
+let configuredBotTag = '@PLAYX_KINO';
+
+export function setMovieHandlerBotUsername(username: string): void {
+  const clean = username.trim().replace(/^@/, '');
+  configuredBotTag = clean ? `@${clean}` : '@PLAYX_KINO';
+}
 
 export function formatMovieCard(movie: MovieWithDetails, lang: Language, t: BotContext['botState']['t']): string {
   const genres = movie.genres
@@ -147,7 +154,7 @@ async function deliverVideoAsset(
   }
 
   await ctx.replyWithVideo(options.videoFileId, {
-    caption: `🎬 <b>${escapeHtml(options.title)}</b>\n🆔 <code>${escapeHtml(options.code)}</code>\n\n@PLAYX_KINO`,
+    caption: `🎬 <b>${escapeHtml(options.title)}</b>\n🆔 <code>${escapeHtml(options.code)}</code>\n\n${escapeHtml(configuredBotTag)}`,
     parse_mode: 'HTML',
     protect_content: false,
   });
@@ -316,16 +323,15 @@ export function registerMovieHandlers(bot: Telegraf<BotContext>): void {
     await ctx.answerCbQuery();
     const type = ctx.match[1] as MovieType;
     const page = Number.parseInt(ctx.match[2] ?? '1', 10) || 1;
-    const result = await movieService.listAllMovies(page, 8, type);
-    const activeItems = result.items.filter((m) => m.isActive);
-    if (activeItems.length === 0) {
+    const result = await movieService.listAllMovies(page, 8, type, true);
+    if (result.total === 0) {
       await safeEditOrReply(ctx, ctx.botState.t('search.noResults'), {
         ...searchMenuKeyboard(ctx.botState.lang),
       });
       return;
     }
     const kb = movieListKeyboard(
-      activeItems,
+      result.items,
       ctx.botState.lang,
       result.page,
       result.totalPages,
@@ -334,7 +340,39 @@ export function registerMovieHandlers(bot: Telegraf<BotContext>): void {
     );
     await safeEditOrReply(
       ctx,
-      ctx.botState.t('search.resultsTitle', { count: activeItems.length }),
+      ctx.botState.t('search.resultsTitle', { count: result.total }),
+      { ...kb }
+    );
+  });
+
+  bot.action(/^search:q:(\d+)$/, async (ctx) => {
+    await ctx.answerCbQuery();
+    const page = Number.parseInt(ctx.match[1] ?? '1', 10) || 1;
+    const query = ctx.from ? lastSearchQueries.get(ctx.from.id.toString()) : undefined;
+    if (!query) {
+      await safeEditOrReply(ctx, ctx.botState.t('errors.expired'), {
+        ...searchMenuKeyboard(ctx.botState.lang),
+      });
+      return;
+    }
+    const results = await movieService.searchMovies(query, { page, pageSize: 8 });
+    if (results.total === 0) {
+      await safeEditOrReply(ctx, ctx.botState.t('search.noResults'), {
+        ...searchMenuKeyboard(ctx.botState.lang),
+      });
+      return;
+    }
+    const kb = movieListKeyboard(
+      results.items,
+      ctx.botState.lang,
+      results.page,
+      results.totalPages,
+      'search:q',
+      'menu:search'
+    );
+    await safeEditOrReply(
+      ctx,
+      ctx.botState.t('search.resultsTitle', { count: results.total }),
       { ...kb }
     );
   });
@@ -523,12 +561,15 @@ export async function handleUserSearchText(ctx: BotContext, text: string): Promi
     return;
   }
 
+  if (ctx.from) {
+    lastSearchQueries.set(ctx.from.id.toString(), query);
+  }
   const kb = movieListKeyboard(
     results.items,
     ctx.botState.lang,
     results.page,
     results.totalPages,
-    'menu:search',
+    'search:q',
     'menu:search'
   );
   await ctx.reply(ctx.botState.t('search.resultsTitle', { count: results.total }), {
