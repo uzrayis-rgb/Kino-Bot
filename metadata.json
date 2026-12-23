@@ -1,0 +1,6 @@
+{
+  "name": "PLAYX KINO",
+  "description": "Independent TypeScript Telegram Movie Bot backend powered by Telegraf, PostgreSQL, and Prisma ORM.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

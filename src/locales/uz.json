@@ -1,0 +1,117 @@
+{
+  "welcome": "🎬 <b>PLAYX KINO</b>\n\nXush kelibsiz!\nEng sara filmlar, seriallar va multfilmlar olamiga xush kelibsiz.\n\nKino kodini yuboring va tomosha qilishni boshlang!",
+  "menu": {
+    "search": "🎬 Kino qidirish",
+    "favorites": "⭐ Sevimlilar",
+    "top": "🔥 Top kinolar",
+    "profile": "👤 Profilim",
+    "referral": "👥 Do‘st taklif qilish",
+    "language": "🌐 Tilni o‘zgartirish",
+    "back": "⬅️ Orqaga",
+    "home": "🏠 Bosh menyu",
+    "cancel": "❌ Bekor qilish",
+    "admin": "🛡️ Admin panel"
+  },
+  "search": {
+    "prompt": "🔎 <b>Kino qidirish</b>\n\nKino kodi, nomi, janri yoki yilini yuboring.\nMasalan: <code>101</code>, <code>Avatar</code>, <code>2024</code>",
+    "noResults": "😔 Sizning so‘rovingiz bo‘yicha hech narsa topilmadi.\nBoshqa kod yoki nom bilan urinib ko‘ring.",
+    "resultsTitle": "🎬 <b>Qidiruv natijalari</b> ({count} ta):",
+    "chooseGenre": "🎭 <b>Janr bo‘yicha qidirish</b>:",
+    "chooseYear": "📅 <b>Yil bo‘yicha qidirish</b>:",
+    "byGenre": "🎭 Janr bo‘yicha",
+    "byYear": "📅 Yil bo‘yicha",
+    "byType": "🎞️ Kategoriya"
+  },
+  "movie": {
+    "watch": "▶️ Tomosha qilish",
+    "openChannelPost": "📢 Kanalda ko‘rish",
+    "addFavorite": "⭐ Sevimlilarga qo‘shish",
+    "removeFavorite": "💔 Sevimlilardan o‘chirish",
+    "rate": "🌟 Baholash",
+    "rated": "✅ Rahmat! Siz {value}/5 baho berdingiz.",
+    "alreadyRated": "ℹ️ Siz bu kino uchun allaqachon baho bergansiz ({value}/5).",
+    "favoriteAdded": "⭐ Sevimlilar ro‘yxatiga qo‘shildi!",
+    "favoriteRemoved": "🗑 Sevimlilardan o‘chirildi.",
+    "notFound": "❌ Bunday kodli kino topilmadi.",
+    "premiumOnly": "💎 Bu kino faqat <b>PLAYX KINO Premium</b> foydalanuvchilari uchun.\nPremium faollashtirish uchun admin bilan bog‘laning.",
+    "noVideo": "⚠️ Video fayl hali biriktirilmagan.",
+    "partsTitle": "🎞️ <b>Qismlar:</b>",
+    "seasonsTitle": "📺 <b>Fasllar:</b>",
+    "episodesTitle": "📋 <b>{season}-fasl qismlari:</b>",
+    "codeLabel": "Kod",
+    "yearLabel": "Yil",
+    "countryLabel": "Davlat",
+    "genreLabel": "Janr",
+    "languageLabel": "Til",
+    "typeLabel": "Tur",
+    "ratingLabel": "Reyting",
+    "viewsLabel": "Ko‘rishlar",
+    "durationLabel": "Davomiyligi",
+    "qualityLabel": "Sifat",
+    "premiumBadge": "💎 PREMIUM",
+    "types": {
+      "MOVIE": "Film",
+      "SERIES": "Serial",
+      "CARTOON": "Multfilm",
+      "DOCUMENTARY": "Hujjatli film"
+    }
+  },
+  "top": {
+    "title": "🔥 <b>Top kinolar</b>\n\nKategoriya tanlang:",
+    "topRated": "🌟 Eng yuqori reyting",
+    "mostWatched": "👁 Eng ko‘p ko‘rilgan",
+    "latest": "🆕 Yangi qo‘shilgan"
+  },
+  "favorites": {
+    "title": "⭐ <b>Sevimlilar ro‘yxatingiz</b> ({count} ta):",
+    "empty": "⭐ Sevimlilar ro‘yxatingiz bo‘sh.\nKinolarni saqlash uchun ⭐ tugmasini bosing."
+  },
+  "profile": {
+    "title": "👤 <b>Mening profilim</b>\n\n🆔 ID: <code>{id}</code>\n👤 Ism: {name}\n🌐 Til: {lang}\n💎 Premium: {premium}\n⭐ Sevimlilar: {favorites} ta\n🎬 Ko‘rilganlar: {views} ta\n👥 Takliflar: {referrals} ta\n🏆 Ballar: {points}",
+    "premiumActive": "Faol ({date} gacha)",
+    "premiumInactive": "Faol emas",
+    "historyBtn": "🕘 Qidiruv tarixi",
+    "historyTitle": "🕘 <b>Oxirgi qidiruvlaringiz:</b>",
+    "historyEmpty": "Qidiruv tarixi bo‘sh."
+  },
+  "referral": {
+    "title": "👥 <b>Do‘stlarni taklif qiling!</b>\n\nDo‘stingiz sizning havolangiz orqali botga qo‘shilganda <b>+{reward} ball</b> olasiz.\n\n🔗 Sizning havolangiz:\n<code>{link}</code>\n\n📊 Statistika:\n• Taklif qilinganlar: <b>{total}</b>\n• Mukofotlanganlar: <b>{rewarded}</b>\n• Jami mukofot: <b>{earned} ball</b>",
+    "shareBtn": "📤 Do‘stlarga ulashish",
+    "shareText": "🎬 PLAYX KINO — eng sara filmlar, seriallar va multfilmlar! Ushbu havola orqali qo‘shiling:",
+    "rewardNotify": "🎉 Tabriklaymiz! Sizning havolangiz orqali yangi do‘stingiz qo‘shildi.\n+{reward} ball hisobingizga qo‘shildi!"
+  },
+  "subscription": {
+    "required": "🔒 <b>Davom etish uchun quyidagi kanallarga obuna bo‘ling!</b>\n\nObuna bo‘lgach, «✅ Tekshirish» tugmasini bosing.",
+    "verifyBtn": "✅ Tekshirish",
+    "joinPrefix": "📢 Obuna bo‘lish:",
+    "notAll": "⚠️ Siz hali barcha majburiy kanallarga obuna bo‘lmagansiz. Iltimos, barcha kanallarga qo‘shilib qayta tekshiring.",
+    "verified": "✅ Rahmat! Obuna tasdiqlandi. Endi bemalol kino tomosha qilishingiz mumkin!",
+    "channelError": "⚠️ Ayrim kanallarni tekshirishda vaqtinchalik xatolik yuz berdi. Keyinroq qayta urinib ko‘ring."
+  },
+  "language": {
+    "choose": "🌐 <b>Tilni tanlang / Выберите язык:</b>",
+    "uz": "🇺🇿 O‘zbekcha",
+    "ru": "🇷🇺 Русский",
+    "changed": "✅ Til muvaffaqiyatli o‘zgartirildi: <b>O‘zbekcha</b>"
+  },
+  "errors": {
+    "banned": "⛔ Sizning hisobingiz bloklangan.\nSabab: {reason}",
+    "generic": "⚠️ Xatolik yuz berdi. Iltimos, birozdan keyin qayta urinib ko‘ring.",
+    "rateLimit": "⏳ Juda tez so‘rov yuboryapsiz. Iltimos, bir necha soniya kuting.",
+    "unauthorized": "⛔ Sizda ushbu amal uchun ruxsat yo‘q.",
+    "expired": "ℹ️ Bu tugma eskirgan. Iltimos, menyudan qayta tanlang."
+  },
+  "admin": {
+    "title": "🛡️ <b>PLAYX KINO — Admin Panel</b>\n\nSizning rolingiz: <b>{role}</b>\nKerakli bo‘limni tanlang:",
+    "stats": "📊 Statistika",
+    "movies": "🎬 Kinolar boshqaruvi",
+    "series": "📺 Seriallar boshqaruvi",
+    "channels": "📢 Kanallar",
+    "users": "👥 Foydalanuvchilar",
+    "advertising": "📣 Reklama",
+    "premium": "⭐ Premium",
+    "admins": "🛡️ Adminlar",
+    "settings": "⚙️ Sozlamalar",
+    "export": "📥 Hisobot eksport"
+  }
+}

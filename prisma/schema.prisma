@@ -1,0 +1,439 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Language {
+  UZ
+  RU
+}
+
+enum AdminRole {
+  OWNER
+  ADMIN
+  MODERATOR
+}
+
+enum MovieType {
+  MOVIE
+  SERIES
+  CARTOON
+  DOCUMENTARY
+}
+
+enum DeliveryMode {
+  DIRECT
+  CHANNEL_POST
+}
+
+enum ChannelType {
+  PUBLIC
+  PRIVATE
+  REQUEST_JOIN
+}
+
+enum AdTargetType {
+  ALL
+  LANGUAGE_UZ
+  LANGUAGE_RU
+  PREMIUM
+  FREE
+}
+
+enum AdStatus {
+  DRAFT
+  SCHEDULED
+  RUNNING
+  PAUSED
+  COMPLETED
+  STOPPED
+  FAILED
+}
+
+enum AdDeliveryStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+model User {
+  id                  String                @id @default(cuid())
+  telegramId          BigInt                @unique
+  username            String?
+  firstName           String?
+  lastName            String?
+  language            Language              @default(UZ)
+  isBanned            Boolean               @default(false)
+  banReason           String?
+  isPremium           Boolean               @default(false)
+  premiumExpiresAt    DateTime?
+  referralCode        String                @unique
+  referredById        String?
+  referredBy          User?                 @relation("UserReferrals", fields: [referredById], references: [id], onDelete: SetNull)
+  referredUsers       User[]                @relation("UserReferrals")
+  referralPoints      Int                   @default(0)
+  lastActiveAt        DateTime              @default(now())
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
+
+  favorites           Favorite[]
+  ratings             Rating[]
+  movieViews          MovieView[]
+  searchHistory       SearchHistory[]
+  referralsSent       Referral[]            @relation("ReferrerUser")
+  referralReceived    Referral?             @relation("ReferredUser")
+  premiumHistory      PremiumSubscription[]
+  adDeliveries        AdvertisementDelivery[]
+
+  @@index([telegramId])
+  @@index([username])
+  @@index([language])
+  @@index([isBanned])
+  @@index([isPremium, premiumExpiresAt])
+  @@index([createdAt])
+}
+
+model Admin {
+  id                 String   @id @default(cuid())
+  telegramId         BigInt   @unique
+  username           String?
+  fullName           String?
+  role               AdminRole @default(MODERATOR)
+  canManageMovies    Boolean  @default(true)
+  canManageSeries    Boolean  @default(true)
+  canManageChannels  Boolean  @default(false)
+  canManageUsers     Boolean  @default(false)
+  canBroadcast       Boolean  @default(false)
+  canManagePremium   Boolean  @default(false)
+  canManageAdmins    Boolean  @default(false)
+  canViewStats       Boolean  @default(true)
+  canManageSettings  Boolean  @default(false)
+  isActive           Boolean  @default(true)
+  addedByTelegramId  BigInt?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  activities         AdminActivity[]
+
+  @@index([telegramId])
+  @@index([role, isActive])
+}
+
+model Genre {
+  id          String       @id @default(cuid())
+  nameUz      String       @unique
+  nameRu      String
+  slug        String       @unique
+  isActive    Boolean      @default(true)
+  createdAt   DateTime     @default(now())
+  movies      MovieGenre[]
+
+  @@index([slug])
+  @@index([isActive])
+}
+
+model Movie {
+  id              String        @id @default(cuid())
+  code            String        @unique
+  title           String
+  altTitle        String?
+  description     String
+  releaseYear     Int
+  country         String        @default("Unknown")
+  movieLanguage   String        @default("O'zbek")
+  movieType       MovieType     @default(MOVIE)
+  deliveryMode    DeliveryMode  @default(DIRECT)
+  posterFileId    String?
+  videoFileId     String?
+  channelPostUrl  String?
+  channelChatId   String?
+  channelMsgId    Int?
+  durationMinutes Int?
+  quality         String?       @default("HD")
+  ratingAverage   Float         @default(0)
+  ratingCount     Int           @default(0)
+  viewCount       Int           @default(0)
+  isPremiumOnly   Boolean       @default(false)
+  isActive        Boolean       @default(true)
+  createdById     BigInt?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  genres          MovieGenre[]
+  parts           MoviePart[]
+  series          Series?
+  favorites       Favorite[]
+  ratings         Rating[]
+  views           MovieView[]
+
+  @@index([code])
+  @@index([title])
+  @@index([altTitle])
+  @@index([releaseYear])
+  @@index([movieType, isActive])
+  @@index([ratingAverage])
+  @@index([viewCount])
+  @@index([createdAt])
+}
+
+model MovieGenre {
+  movieId String
+  genreId String
+  movie   Movie @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  genre   Genre @relation(fields: [genreId], references: [id], onDelete: Cascade)
+
+  @@id([movieId, genreId])
+  @@index([genreId])
+}
+
+model MoviePart {
+  id             String       @id @default(cuid())
+  movieId        String
+  movie          Movie        @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  partNumber     Int
+  title          String
+  videoFileId    String?
+  deliveryMode   DeliveryMode @default(DIRECT)
+  channelPostUrl String?
+  durationMinutes Int?
+  viewCount      Int          @default(0)
+  isActive       Boolean      @default(true)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  views          MovieView[]
+
+  @@unique([movieId, partNumber])
+  @@index([movieId, isActive])
+}
+
+model Series {
+  id             String   @id @default(cuid())
+  movieId        String   @unique
+  movie          Movie    @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  totalSeasons   Int      @default(0)
+  totalEpisodes  Int      @default(0)
+  isOngoing      Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  seasons        Season[]
+}
+
+model Season {
+  id           String    @id @default(cuid())
+  seriesId     String
+  series       Series    @relation(fields: [seriesId], references: [id], onDelete: Cascade)
+  seasonNumber Int
+  title        String
+  description  String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  episodes     Episode[]
+
+  @@unique([seriesId, seasonNumber])
+  @@index([seriesId])
+}
+
+model Episode {
+  id              String       @id @default(cuid())
+  seasonId        String
+  season          Season       @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+  episodeNumber   Int
+  title           String
+  description     String?
+  videoFileId     String?
+  deliveryMode    DeliveryMode @default(DIRECT)
+  channelPostUrl  String?
+  durationMinutes Int?
+  viewCount       Int          @default(0)
+  isActive        Boolean      @default(true)
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  views           MovieView[]
+
+  @@unique([seasonId, episodeNumber])
+  @@index([seasonId, isActive])
+}
+
+model Channel {
+  id               String      @id @default(cuid())
+  channelId        String      @unique
+  title            String
+  username         String?
+  publicLink       String?
+  inviteLink       String?
+  channelType      ChannelType @default(PUBLIC)
+  isMandatory      Boolean     @default(true)
+  isActive         Boolean     @default(true)
+  botIsAdmin       Boolean     @default(false)
+  canInviteUsers   Boolean     @default(false)
+  lastCheckedAt    DateTime?
+  lastError        String?
+  sortOrder        Int         @default(0)
+  addedByTelegramId BigInt?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  @@index([isActive, isMandatory, sortOrder])
+}
+
+model Favorite {
+  id        String   @id @default(cuid())
+  userId    String
+  movieId   String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  movie     Movie    @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, movieId])
+  @@index([userId, createdAt])
+  @@index([movieId])
+}
+
+model Rating {
+  id        String   @id @default(cuid())
+  userId    String
+  movieId   String
+  value     Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  movie     Movie    @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, movieId])
+  @@index([movieId])
+}
+
+model MovieView {
+  id        String     @id @default(cuid())
+  userId    String
+  movieId   String
+  partId    String?
+  episodeId String?
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  movie     Movie      @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  part      MoviePart? @relation(fields: [partId], references: [id], onDelete: SetNull)
+  episode   Episode?   @relation(fields: [episodeId], references: [id], onDelete: SetNull)
+  viewedAt  DateTime   @default(now())
+
+  @@index([movieId, viewedAt])
+  @@index([userId, viewedAt])
+}
+
+model SearchHistory {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  query        String
+  resultsCount Int      @default(0)
+  createdAt    DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([query])
+}
+
+model Referral {
+  id             String   @id @default(cuid())
+  referrerId     String
+  referredUserId String   @unique
+  rewardAmount   Int      @default(0)
+  isRewarded     Boolean  @default(false)
+  rewardedAt     DateTime?
+  createdAt      DateTime @default(now())
+
+  referrer       User     @relation("ReferrerUser", fields: [referrerId], references: [id], onDelete: Cascade)
+  referredUser   User     @relation("ReferredUser", fields: [referredUserId], references: [id], onDelete: Cascade)
+
+  @@index([referrerId, createdAt])
+}
+
+model PremiumSubscription {
+  id                String   @id @default(cuid())
+  userId            String
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  isActive          Boolean  @default(true)
+  startsAt          DateTime @default(now())
+  expiresAt         DateTime
+  grantedByTelegramId BigInt?
+  note              String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([userId, isActive])
+  @@index([isActive, expiresAt])
+}
+
+model Advertisement {
+  id                String       @id @default(cuid())
+  title             String
+  messageText       String
+  mediaFileId       String?
+  mediaType         String?
+  buttonText        String?
+  buttonUrl         String?
+  targetType        AdTargetType @default(ALL)
+  status            AdStatus     @default(DRAFT)
+  scheduledAt       DateTime?
+  totalTargets      Int          @default(0)
+  sentCount         Int          @default(0)
+  failedCount       Int          @default(0)
+  stopRequested     Boolean      @default(false)
+  createdByTelegramId BigInt
+  startedAt         DateTime?
+  completedAt       DateTime?
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  deliveries        AdvertisementDelivery[]
+
+  @@index([status, scheduledAt])
+  @@index([createdAt])
+}
+
+model AdvertisementDelivery {
+  id              String           @id @default(cuid())
+  advertisementId String
+  userId          String
+  status          AdDeliveryStatus @default(PENDING)
+  errorMessage    String?
+  sentAt          DateTime?
+  createdAt       DateTime         @default(now())
+
+  advertisement   Advertisement    @relation(fields: [advertisementId], references: [id], onDelete: Cascade)
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([advertisementId, userId])
+  @@index([advertisementId, status])
+}
+
+model BotSetting {
+  id                String   @id @default(cuid())
+  key               String   @unique
+  value             String
+  description       String?
+  updatedByTelegramId BigInt?
+  updatedAt         DateTime @updatedAt
+  createdAt         DateTime @default(now())
+}
+
+model AdminActivity {
+  id              String   @id @default(cuid())
+  adminId         String?
+  admin           Admin?   @relation(fields: [adminId], references: [id], onDelete: SetNull)
+  adminTelegramId BigInt
+  action          String
+  targetType      String?
+  targetId        String?
+  details         Json?
+  createdAt       DateTime @default(now())
+
+  @@index([adminTelegramId, createdAt])
+  @@index([action, createdAt])
+}
