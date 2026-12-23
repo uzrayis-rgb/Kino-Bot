@@ -1,28 +1,23 @@
 services:
-  - type: web
+  - type: worker
     name: playx-kino-bot
     runtime: node
     plan: free
     buildCommand: npm install --include=dev && npx prisma generate && npm run bot:build
     preDeployCommand: npx prisma migrate deploy
     startCommand: npm run bot:start
-    healthCheckPath: /health
     autoDeploy: true
     envVars:
       - key: NODE_ENV
         value: production
       - key: BOT_MODE
-        value: webhook
+        value: polling
       - key: BOT_TOKEN
         sync: false
       - key: BOT_USERNAME
         sync: false
       - key: ADMIN_IDS
         sync: false
-      - key: WEBHOOK_URL
-        sync: false
-      - key: WEBHOOK_SECRET
-        generateValue: true
       - key: REFERRAL_REWARD
         value: "10"
       - key: DATABASE_URL

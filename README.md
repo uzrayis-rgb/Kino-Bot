@@ -91,25 +91,23 @@ Copy `.env.example` to `.env` and fill in your values:
 
 ---
 
-## 🚀 GitHub & Render Deployment
+## 🚀 GitHub & Render Deployment (Background Worker)
 
 1. Create a **new GitHub repository** and push this codebase.
 2. In [Render](https://render.com), click **New → Blueprint** and connect the repository.
 3. Render automatically reads `render.yaml` and provisions:
    - `playx-kino-db` (PostgreSQL)
-   - `playx-kino-bot` (Node.js Web Service)
+   - `playx-kino-bot` (Node.js **Background Worker**, `BOT_MODE=polling` — no HTTP port required)
 4. Set the secret environment variables in Render Dashboard:
    - `BOT_TOKEN`
    - `BOT_USERNAME`
    - `ADMIN_IDS`
-   - `WEBHOOK_URL` (your assigned `https://<service>.onrender.com` URL)
 5. Deploy! Render runs:
    - Build: `npm install --include=dev && npx prisma generate && npm run bot:build`
    - Pre-deploy: `npx prisma migrate deploy`
    - Start: `npm run bot:start`
-   - Health check: `GET /health`
 
-> Ensure only **one** polling instance runs at a time if using `BOT_MODE=polling`. On Render production, always use `BOT_MODE=webhook`.
+> Because this is a **Background Worker** using Telegram long polling, Render does not scan for an HTTP port. A PostgreSQL advisory lock guarantees only **one** polling instance runs at a time. (Webhook mode remains available if you explicitly set `BOT_MODE=webhook` and `WEBHOOK_URL` on a Web Service.)
 
 ---
 

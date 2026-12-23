@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import type { Server } from 'node:http';
 import express, { type Request, type Response } from 'express';
 import { getConfig } from './config/env.js';
 import {
@@ -26,33 +27,12 @@ async function startServer(): Promise<void> {
     botUsername: config.botUsername,
     adminCount: config.adminIds.length,
     webhookConfigured: Boolean(config.webhookUrl),
-    port: config.port,
+    port: config.botMode === 'webhook' ? config.port : undefined,
   });
 
   await connectDatabase();
 
   const bot = createBot(config);
-  const app = express();
-  app.use(express.json({ limit: '2mb' }));
-
-  app.get('/health', async (_req: Request, res: Response): Promise<void> => {
-    const dbOk = await checkDatabaseHealth();
-    res.status(dbOk ? 200 : 503).json({
-      service: 'PLAYX KINO Bot',
-      status: dbOk ? 'ok' : 'degraded',
-      database: dbOk ? 'connected' : 'unavailable',
-      mode: config.botMode,
-      uptime: Math.floor(process.uptime()),
-    });
-  });
-
-  app.get('/', (_req: Request, res: Response): void => {
-    res.status(200).json({
-      name: 'PLAYX KINO Telegram Bot',
-      status: 'running',
-      interface: 'Telegram only',
-    });
-  });
 
   // Periodic maintenance: expire outdated premium subscriptions & run scheduled broadcasts
   const maintenanceTimer = setInterval(() => {
@@ -64,7 +44,54 @@ async function startServer(): Promise<void> {
 
   broadcastService.startScheduler(bot.telegram, 60_000);
 
+  let server: Server | null = null;
+
+  const shutdown = async (signal: string): Promise<void> => {
+    logger.info('app.shutdown', { signal });
+    clearInterval(maintenanceTimer);
+    broadcastService.stopScheduler();
+    try {
+      bot.stop(signal);
+    } catch {
+      // Bot may already be stopped
+    }
+    if (holdsPollingLock) {
+      await releasePollingLock();
+      holdsPollingLock = false;
+    }
+    if (server) {
+      server.close();
+    }
+    await disconnectDatabase();
+    process.exit(0);
+  };
+
+  process.once('SIGINT', () => void shutdown('SIGINT'));
+  process.once('SIGTERM', () => void shutdown('SIGTERM'));
+
   if (config.botMode === 'webhook') {
+    const app = express();
+    app.use(express.json({ limit: '2mb' }));
+
+    app.get('/health', async (_req: Request, res: Response): Promise<void> => {
+      const dbOk = await checkDatabaseHealth();
+      res.status(dbOk ? 200 : 503).json({
+        service: 'PLAYX KINO Bot',
+        status: dbOk ? 'ok' : 'degraded',
+        database: dbOk ? 'connected' : 'unavailable',
+        mode: config.botMode,
+        uptime: Math.floor(process.uptime()),
+      });
+    });
+
+    app.get('/', (_req: Request, res: Response): void => {
+      res.status(200).json({
+        name: 'PLAYX KINO Telegram Bot',
+        status: 'running',
+        interface: 'Telegram only',
+      });
+    });
+
     const webhookPath = '/telegram/webhook';
     const expectedSecret = config.webhookSecret;
 
@@ -99,64 +126,44 @@ async function startServer(): Promise<void> {
       drop_pending_updates: true,
     });
     logger.info('bot.webhook_registered', { url: targetUrl });
-  } else {
-    if (pollingStarted) {
-      logger.warn('bot.polling_already_started');
-    } else {
-      const lockAcquired = await acquirePollingLock().catch((err) => {
-        logger.warn('bot.polling_lock_check_failed', { error: err });
-        return true;
-      });
-      if (!lockAcquired) {
-        throw new Error(
-          'Another PLAYX KINO polling instance already holds the database lock. Stop the other instance or switch BOT_MODE=webhook.'
-        );
-      }
-      holdsPollingLock = true;
-      pollingStarted = true;
 
-      await bot.telegram.deleteWebhook({ drop_pending_updates: false });
-      logger.info('bot.polling_launching');
-      void bot
-        .launch({ dropPendingUpdates: true })
-        .then(() => {
-          logger.info('bot.polling_started');
-        })
-        .catch(async (err) => {
-          logger.error('bot.polling_failed', { error: err });
-          if (holdsPollingLock) {
-            await releasePollingLock();
-          }
-          await disconnectDatabase().catch(() => undefined);
-          process.exit(1);
-        });
-    }
+    server = app.listen(config.port, '0.0.0.0', () => {
+      logger.info('http.listening', { port: config.port });
+    });
+    return;
   }
 
-  const server = app.listen(config.port, '0.0.0.0', () => {
-    logger.info('http.listening', { port: config.port });
+  // Background Worker long-polling mode — no HTTP port bound or required
+  if (pollingStarted) {
+    logger.warn('bot.polling_already_started');
+    return;
+  }
+
+  const lockAcquired = await acquirePollingLock().catch((err) => {
+    logger.warn('bot.polling_lock_check_failed', { error: err });
+    return true;
   });
+  if (!lockAcquired) {
+    throw new Error(
+      'Another PLAYX KINO polling instance already holds the database lock. Stop the other instance before starting this worker.'
+    );
+  }
+  holdsPollingLock = true;
+  pollingStarted = true;
 
-  const shutdown = async (signal: string): Promise<void> => {
-    logger.info('app.shutdown', { signal });
-    clearInterval(maintenanceTimer);
-    broadcastService.stopScheduler();
-    try {
-      bot.stop(signal);
-    } catch {
-      // Bot might not be polling
-    }
-    if (holdsPollingLock) {
-      await releasePollingLock();
-      holdsPollingLock = false;
-    }
-    server.close();
-    await disconnectDatabase();
-    process.exit(0);
-  };
+  const me = await bot.telegram.getMe();
+  logger.info('bot.telegram_verified', { id: me.id, username: me.username });
 
-  process.once('SIGINT', () => void shutdown('SIGINT'));
-  process.once('SIGTERM', () => void shutdown('SIGTERM'));
+  await bot.telegram.deleteWebhook({ drop_pending_updates: false });
+  logger.info('bot.polling_launching');
+
+  await bot.launch({ dropPendingUpdates: true }, () => {
+    logger.info('bot.polling_started', {
+      id: me.id,
+      username: me.username,
+      worker: true,
+    });
+  });
 }
 
 process.on('unhandledRejection', (reason) => {
