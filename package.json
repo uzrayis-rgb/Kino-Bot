@@ -3,14 +3,17 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
   "scripts": {
     "dev": "vite --port=3000 --host=0.0.0.0",
-    "build": "vite build",
+    "build": "vite build && npm run bot:build",
     "preview": "vite preview",
     "clean": "rm -rf dist dist-bot server.js",
     "lint": "tsc --noEmit",
     "bot:dev": "tsx watch src/index.ts",
-    "bot:build": "tsc -p tsconfig.bot.json && cp -r src/locales dist-bot/locales",
+    "bot:build": "node --input-type=module -e \"import fs from 'node:fs'; fs.rmSync('dist-bot', { recursive: true, force: true });\" && tsc -p tsconfig.bot.json && node --input-type=module -e \"import fs from 'node:fs'; fs.cpSync('src/locales', 'dist-bot/locales', { recursive: true }); if (!fs.existsSync('dist-bot/index.js')) { throw new Error('Build failed: dist-bot/index.js was not generated'); }\"",
     "bot:start": "node dist-bot/index.js",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate deploy",

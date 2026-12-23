@@ -104,7 +104,7 @@ Copy `.env.example` to `.env` and fill in your values:
    - `ADMIN_IDS`
    - `WEBHOOK_URL` (your assigned `https://<service>.onrender.com` URL)
 5. Deploy! Render runs:
-   - Build: `npm install && npx prisma generate && npm run bot:build`
+   - Build: `npm install --include=dev && npx prisma generate && npm run bot:build`
    - Pre-deploy: `npx prisma migrate deploy`
    - Start: `npm run bot:start`
    - Health check: `GET /health`

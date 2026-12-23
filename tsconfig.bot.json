@@ -3,9 +3,11 @@
     "target": "ES2022",
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
-    "rootDir": "src",
-    "outDir": "dist-bot",
+    "rootDir": "./src",
+    "outDir": "./dist-bot",
+    "types": ["node"],
     "strict": true,
+    "noEmit": false,
     "esModuleInterop": true,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
@@ -13,5 +15,12 @@
     "declaration": false
   },
   "include": ["src/**/*.ts"],
-  "exclude": ["src/main.tsx", "src/App.tsx", "src/vite-env.d.ts", "node_modules", "dist", "dist-bot"]
+  "exclude": [
+    "src/main.tsx",
+    "src/App.tsx",
+    "src/vite-env.d.ts",
+    "node_modules",
+    "dist",
+    "dist-bot"
+  ]
 }

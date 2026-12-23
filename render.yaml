@@ -3,7 +3,7 @@ services:
     name: playx-kino-bot
     runtime: node
     plan: free
-    buildCommand: npm install && npx prisma generate && npm run bot:build
+    buildCommand: npm install --include=dev && npx prisma generate && npm run bot:build
     preDeployCommand: npx prisma migrate deploy
     startCommand: npm run bot:start
     healthCheckPath: /health
