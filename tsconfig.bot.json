@@ -5,7 +5,7 @@
     "moduleResolution": "NodeNext",
     "rootDir": "./src",
     "outDir": "./dist-bot",
-    "types": ["node"],
+    "types": ["node", "express"],
     "strict": true,
     "noEmit": false,
     "esModuleInterop": true,
